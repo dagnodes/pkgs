@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     env:
       # The served trees, as <family>/<release>: a package lands in the tree its dist tag names
       # (.el9 -> el/9, .fc44 -> fedora/44) and only there, and every tree listed here gets signed
@@ -368,12 +368,34 @@ jobs:
       - name: Generate browsable index pages
         run: python3 .github/scripts/genindex.py _site
 
+      # The artifact is named for this attempt. A re-run keeps the earlier attempt's artifact in
+      # the same run, and deploy-pages selects an artifact by name within the run: under one
+      # shared name a re-run deployed the first attempt's tree, which the verify step below then
+      # refused as not the tree this attempt built.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: _site
 
+      # deploy-pages looks the artifact up the moment the upload returns, and the artifact service
+      # can answer that lookup with "no artifacts named ..." for the first seconds. That fails the
+      # deploy before anything is served, so it is tried once more after a pause; a second failure
+      # fails the job. A retry deploys the same artifact, so it changes nothing a success would not.
       - id: deploy
+        continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Pause before the one retry of a failed deploy
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       # Post-deploy monitoring plane: every other gate in this workflow runs on the build side,
       # so this is what observes the result -- it re-fetches the deployed site and proves it serves
@@ -382,5 +404,5 @@ jobs:
       # Timing, trust model and failure semantics are in the script header.
       - name: Verify the deployed site
         env:
-          SITE_URL: ${{ steps.deploy.outputs.page_url }}
+          SITE_URL: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
         run: bash .github/scripts/verify-deploy.sh "${SITE_URL}" _site
