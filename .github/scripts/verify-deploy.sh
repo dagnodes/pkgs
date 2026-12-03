@@ -113,15 +113,17 @@ probe_asc() {
 }
 
 # Retry a probe until it passes or the budget runs out, reporting the live cause each time: the
-# wait lines say what it is still waiting on, so a failure needs no second investigation.
+# wait lines say what it is still waiting on, so a failure needs no second investigation. The URL
+# is followed by a space: a log viewer that links a URL takes a colon directly after it as part
+# of the address.
 await() {
   local url="$1" probe="$2"; shift 2
   while :; do
     if "${probe}" "${url}" "$@"; then echo "  ok    ${url}"; return 0; fi
     if [ "${SECONDS}" -ge "${deadline}" ]; then
-      echo "::error::${url}: ${why}"; return 1
+      echo "::error::${url} -- ${why}"; return 1
     fi
-    echo "  wait  ${url}: ${why}"
+    echo "  wait  ${url} -- ${why}"
     sleep "${poll}"
   done
 }
