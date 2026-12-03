@@ -1,0 +1,9 @@
+[dagnodes-org]
+name=DagNodes Package Repository for Fedora (RPMs)
+baseurl=https://pkgs.dagnodes.org/fedora/$releasever/$basearch/
+gpgkey=https://pkgs.dagnodes.org/RPM-GPG-KEY-dagnodes-org
+gpgcheck=1
+repo_gpgcheck=1
+metadata_expire=6h
+priority=10
+enabled=1

@@ -1,0 +1,14 @@
+# Projects aggregated into the DagNodes RPM repository, one `owner/name [floor]` per line.
+# publish.yml downloads every release's signed *.rpm from each and rebuilds the repo
+# statelessly (the releases are the source of truth; no RPMs are stored in this repo).
+# A release tag is vX.Y.Z or <set>/vX.Y.Z; the optional floor is the lowest X.Y.Z served for
+# the project (default 0.0.0), so a retired line stays on GitHub and off the served tree.
+# A '#' comment or blank line is ignored. Add a sibling tools-* repo here when it ships RPMs.
+dagnodes/pkgs-dagnodes-org-release
+# The floors below are each project's first release signed with the DagNodes key. A project that
+# arrived by transfer from dag-node carries its earlier releases on GitHub, signed with that
+# organization's key; the publish verifies against the DagNodes key alone, so they are not served.
+dagnodes/tools-agent-tools-restricted 0.31.0
+dagnodes/ai-tools-assets-tools 1.7.0
+# ai-tools-assets: the floor applies to every set it releases.
+dagnodes/ai-tools-assets 0.4.0
